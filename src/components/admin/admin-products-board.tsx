@@ -18,16 +18,20 @@ const iconDangerButtonClass =
 export function AdminProductsBoard() {
   const [catalog, setCatalog] = useState<AdminProductSummary[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [viewingProduct, setViewingProduct] = useState<AdminProductSummary | null>(
     null,
   );
   const [deletingProductId, setDeletingProductId] = useState<string | null>(null);
 
-  const refreshProducts = useCallback(async () => {
+  const refreshProducts = useCallback(async (requestedPage = page) => {
     setLoadingProducts(true);
 
     try {
-      const response = await fetch("/api/admin/products", {
+      const response = await fetch(`/api/admin/products?page=${requestedPage}`, {
         cache: "no-store",
       });
       const payload = await response.json().catch(() => null);
@@ -37,6 +41,10 @@ export function AdminProductsBoard() {
       }
 
       setCatalog(payload?.products ?? []);
+      setPageSize(payload?.pagination?.pageSize ?? 10);
+      setTotal(payload?.pagination?.total ?? 0);
+      setTotalPages(payload?.pagination?.totalPages ?? 1);
+      setPage(payload?.pagination?.page ?? requestedPage);
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Unable to load products",
@@ -44,7 +52,7 @@ export function AdminProductsBoard() {
     } finally {
       setLoadingProducts(false);
     }
-  }, []);
+  }, [page]);
 
   useEffect(() => {
     refreshProducts();
@@ -93,7 +101,7 @@ export function AdminProductsBoard() {
           <Button
             variant="outline"
             size="sm"
-            onClick={refreshProducts}
+            onClick={() => refreshProducts()}
             className="border-[var(--admin-border)] bg-[var(--admin-bg-elevated)] text-[var(--admin-text)] hover:bg-[var(--admin-bg-soft)]"
           >
             Refresh
@@ -111,17 +119,17 @@ export function AdminProductsBoard() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-[var(--admin-text-soft)]">All products</p>
           <span className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--admin-text-muted)]">
-            {catalog.length} total
+            {total} total
           </span>
         </div>
 
-        <div className="mt-4 space-y-3">
+        <div className="mt-4 overflow-x-auto rounded-2xl border border-[var(--admin-border)]">
           {loadingProducts ? (
             <div className="flex justify-center py-8">
               <PyramidLoader size="md" label="Loading products..." />
             </div>
           ) : catalog.length === 0 ? (
-            <div className="rounded-[24px] border border-dashed border-[var(--admin-border)] bg-[var(--admin-bg-soft)] p-6">
+            <div className="m-4 rounded-[24px] border border-dashed border-[var(--admin-border)] bg-[var(--admin-bg-soft)] p-6">
               <p className="text-sm text-[var(--admin-text-soft)]">No products found.</p>
               <Link
                 href="/admin/products/add"
@@ -131,27 +139,32 @@ export function AdminProductsBoard() {
               </Link>
             </div>
           ) : (
-            catalog.map((product) => (
-              <div
-                key={product.id}
-                className="flex flex-col gap-3 rounded-[24px] border border-[var(--admin-border)] bg-[var(--admin-bg-soft)] px-4 py-4 lg:flex-row lg:items-center lg:justify-between"
-              >
-                <div className="min-w-0 lg:flex-1">
-                  <p className="truncate text-sm font-semibold text-[var(--admin-text)]">{product.name}</p>
-                  <p className="line-clamp-2 text-xs text-[var(--admin-text-soft)]">{product.description}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[var(--admin-text-soft)]">
-                    <span>{product.priceLabel}</span>
-                    <span>{product.inventory} in stock</span>
-                    <span>Rating {product.rating.toFixed(1)}</span>
-                    {product.featured && (
-                      <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-500">
-                        Featured
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
+            <table className="w-full min-w-[680px] text-left text-sm">
+              <thead className="bg-[var(--admin-bg-soft)] text-xs uppercase tracking-wider text-[var(--admin-text-muted)]">
+                <tr>
+                  <th scope="col" className="px-4 py-3 font-semibold">Image</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Product</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Price</th>
+                  <th scope="col" className="px-4 py-3 font-semibold">Rating</th>
+                  <th scope="col" className="px-4 py-3 text-right font-semibold">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--admin-border)]">
+                {catalog.map((product) => (
+                  <tr key={product.id} className="bg-[var(--admin-bg-elevated)] transition hover:bg-[var(--admin-bg-soft)]">
+                    <td className="px-4 py-3">
+                      <div className="h-12 w-12 overflow-hidden rounded-lg bg-[var(--admin-bg-soft)]">
+                        {product.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
+                        ) : <span className="flex h-full items-center justify-center text-[10px] text-[var(--admin-text-muted)]">No image</span>}
+                      </div>
+                    </td>
+                    <th scope="row" className="max-w-[420px] px-4 py-3 font-semibold text-[var(--admin-text)]">{product.name}</th>
+                    <td className="whitespace-nowrap px-4 py-3 text-[var(--admin-text-soft)]">{product.priceLabel}</td>
+                    <td className="whitespace-nowrap px-4 py-3 text-[var(--admin-text-soft)]">★ {product.rating.toFixed(1)}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setViewingProduct(product)}
@@ -186,11 +199,46 @@ export function AdminProductsBoard() {
                       <Trash2 className="h-4 w-4" />
                     )}
                   </Button>
-                </div>
-              </div>
-            ))
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </div>
+        {!loadingProducts && total > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-[var(--admin-text-soft)]" aria-live="polite">
+              Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total} products
+            </p>
+            <nav aria-label="Product pages" className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                className="border-[var(--admin-border)] bg-[var(--admin-bg-elevated)] text-[var(--admin-text)] hover:bg-[var(--admin-bg-soft)]"
+              >
+                Previous
+              </Button>
+              <span className="min-w-24 text-center text-sm text-[var(--admin-text-soft)]" aria-current="page">
+                Page {page} of {totalPages}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages}
+                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                className="border-[var(--admin-border)] bg-[var(--admin-bg-elevated)] text-[var(--admin-text)] hover:bg-[var(--admin-bg-soft)]"
+              >
+                Next
+              </Button>
+            </nav>
+          </div>
+        )}
       </section>
 
       {viewingProduct && (

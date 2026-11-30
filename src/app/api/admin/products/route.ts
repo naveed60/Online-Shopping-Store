@@ -24,19 +24,30 @@ const productCreateSchema = z.object({
   rating: z.coerce.number().min(0).max(5).default(4.5),
 });
 
-export async function GET() {
+const PRODUCTS_PER_PAGE = 10;
+
+export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user || session.user.role !== "ADMIN") {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
+  const requestedPage = Number(new URL(request.url).searchParams.get("page") ?? "1");
+  const safeRequestedPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const where = { archived: false };
+  const total = await prisma.product.count({ where });
+  const totalPages = Math.max(1, Math.ceil(total / PRODUCTS_PER_PAGE));
+  const page = Math.min(safeRequestedPage, totalPages);
   const products = await prisma.product.findMany({
-    where: { archived: false },
-    orderBy: { createdAt: "desc" },
+    where,
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    skip: (page - 1) * PRODUCTS_PER_PAGE,
+    take: PRODUCTS_PER_PAGE,
   });
 
   return NextResponse.json({
+    pagination: { page, pageSize: PRODUCTS_PER_PAGE, total, totalPages },
     products: products.map((product) => ({
       id: product.id,
       name: product.name,
