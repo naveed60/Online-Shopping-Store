@@ -18,16 +18,6 @@ function formatCardPrice(amount: number) {
   return `Rs.${new Intl.NumberFormat("en-PK").format(Math.round(amount))}`;
 }
 
-function getPromoPercent(product: StorefrontProduct) {
-  if (product.featured) return 80;
-  return Math.min(70, 35 + product.tags.length * 10);
-}
-
-function getComparePrice(price: number, promoPercent: number) {
-  const multiplier = 1 / (1 - promoPercent / 100);
-  return Math.max(price, Math.round(price * multiplier));
-}
-
 const SWATCH_CLASSES = [
   "bg-zinc-800",
   "bg-rose-100",
@@ -43,8 +33,7 @@ export function StorefrontProductCard({
   onAddToCart,
   onView,
 }: StorefrontProductCardProps) {
-  const promoPercent = getPromoPercent(product);
-  const comparePrice = getComparePrice(product.price, promoPercent);
+  const promoPercent = product.discountPercent ?? 0;
   const swatches = SWATCH_CLASSES.slice(0, Math.max(3, Math.min(4, product.tags.length + 1)));
 
   return (
@@ -66,11 +55,7 @@ export function StorefrontProductCard({
           )}
         </Link>
 
-        {product.featured && (
-          <span style={{ backgroundColor: "#e85b40" }} className="absolute left-0 top-0 z-10 px-3 py-1 text-xs font-semibold text-white">
-            Sale
-          </span>
-        )}
+        {promoPercent > 0 && <span className="absolute left-3 top-3 z-10 rounded bg-red-600 px-2.5 py-1.5 text-xs font-bold text-white">{promoPercent}% OFF</span>}
 
         <div className="absolute right-3 top-3 z-10 flex flex-col gap-2 opacity-0 transition-opacity group-hover:opacity-100">
           {onView && (
@@ -124,10 +109,10 @@ export function StorefrontProductCard({
         </div>
 
         <div className="flex items-center gap-3">
-          {promoPercent > 0 && (
-            <span className="text-[1.3rem] text-[#b5b5b5] line-through">{formatCardPrice(comparePrice)}</span>
+          <span className={`text-[1.5rem] font-bold ${promoPercent > 0 ? "text-red-600" : "text-[#181818]"}`}>{formatCardPrice(product.price)}</span>
+          {promoPercent > 0 && product.originalPrice && (
+            <span className="text-[1.3rem] text-[#b5b5b5] line-through">{formatCardPrice(product.originalPrice)}</span>
           )}
-          <span className="text-[1.5rem] font-bold text-[#181818]">{formatCardPrice(product.price)}</span>
         </div>
       </div>
     </article>
