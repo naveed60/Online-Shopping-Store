@@ -16,6 +16,7 @@ const productCreateSchema = z.object({
   description: z.string().min(1),
   image: z.string().min(1),
   price: z.coerce.number().positive(),
+  discountPercent: z.coerce.number().int().min(0).max(99).nullable().optional(),
   category: z.enum(PRODUCT_CATEGORY_VALUES),
   tags: z.array(z.string()).optional().default([]),
   inventory: z.coerce.number().int().min(0).default(25),

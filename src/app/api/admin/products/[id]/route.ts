@@ -19,6 +19,7 @@ const productUpdateSchema = z
     description: z.string().min(1).optional(),
     image: z.string().min(1).optional(),
     price: z.coerce.number().positive().optional(),
+    discountPercent: z.coerce.number().int().min(0).max(99).nullable().optional(),
     category: z.enum(PRODUCT_CATEGORY_VALUES).optional(),
     tags: z.array(z.string()).optional(),
     inventory: z.coerce.number().int().min(0).optional(),
@@ -67,6 +68,10 @@ export async function PATCH(
 
     if (typeof productData.price === "number") {
       updateData.price = new Prisma.Decimal(productData.price);
+    }
+
+    if (productData.discountPercent !== undefined) {
+      updateData.discountPercent = productData.discountPercent;
     }
 
     if (typeof productData.category === "string") {

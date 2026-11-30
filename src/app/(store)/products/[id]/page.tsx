@@ -44,6 +44,7 @@ async function ProductContent({ id, raw, initialVariantId }: {
     name: raw.name,
     description: raw.description,
     price: Number(raw.price),
+    discountPercent: raw.discountPercent,
     image: raw.image,
     tags: raw.tags as string[],
     ...summary,

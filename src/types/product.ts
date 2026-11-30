@@ -6,6 +6,8 @@ export type StorefrontProduct = {
   name: string;
   description: string;
   price: number;
+  originalPrice?: number;
+  discountPercent?: number | null;
   image: string;
   tags: string[];
   rating: number;

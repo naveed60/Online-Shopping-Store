@@ -12,24 +12,22 @@ const geistSans = Geist({
 
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
-  title: { default: `${SITE_NAME} — Everyday, elevated`, template: `%s | ${SITE_NAME}` },
+  title: { default: `${SITE_NAME} — Shop Online in Pakistan`, template: `%s | ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
   robots: { index: indexingEnabled(), follow: true, googleBot: { index: indexingEnabled(), follow: true, "max-image-preview": "large" } },
   verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
   openGraph: {
-    title: "Drape & Line — Everyday, elevated",
-    description:
-      "Thoughtful essentials for everyday life.",
+    title: "LeoStore.pk — Shop Online in Pakistan",
+    description: SITE_DESCRIPTION,
     type: "website",
     locale: "en_PK",
-    siteName: "Drape & Line",
+    siteName: SITE_NAME,
     images: [{ url: "/social-image", width: 1200, height: 630, alt: SITE_NAME }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Drape & Line — Everyday, elevated",
-    description:
-      "Thoughtful essentials for everyday life.",
+    title: "LeoStore.pk — Shop Online in Pakistan",
+    description: SITE_DESCRIPTION,
     images: ["/social-image"],
   },
 };

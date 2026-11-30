@@ -18,6 +18,7 @@ type ProductFormState = {
   name: string;
   description: string;
   price: string;
+  discountPercent: string;
   image: string;
   category: string;
   tags: string;
@@ -30,6 +31,7 @@ const defaultFormState: ProductFormState = {
   name: "",
   description: "",
   price: "0",
+  discountPercent: "",
   image: "",
   category: "",
   tags: "",
@@ -55,6 +57,7 @@ function buildInitialState(initialData?: AdminProductFormInitialData): ProductFo
     name: initialData.name,
     description: initialData.description,
     price: initialData.price.toString(),
+    discountPercent: initialData.discountPercent?.toString() ?? "",
     image: initialData.image,
     category: initialData.category,
     tags: initialData.tags.join(", "),
@@ -200,6 +203,7 @@ export function AdminProductForm({
                   name: productForm.name,
                   description: productForm.description,
                   price: parseFloat(productForm.price),
+                  discountPercent: productForm.discountPercent === "" ? null : Number(productForm.discountPercent),
                   image: productForm.image,
                   category: productForm.category,
                   tags,
@@ -270,6 +274,20 @@ export function AdminProductForm({
               }
               className={adminFieldClass}
             />
+          </label>
+          <label className={adminLabelClass}>
+            Discount (%)
+            <input
+              type="number"
+              min={0}
+              max={99}
+              step={1}
+              value={productForm.discountPercent}
+              onChange={(event) => setProductForm((prev) => ({ ...prev, discountPercent: event.target.value }))}
+              className={adminFieldClass}
+              placeholder="No discount"
+            />
+            <span className="text-xs text-[var(--admin-text-muted)]">Leave blank or enter 0 to show the regular price.</span>
           </label>
         </div>
 

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Heart, Menu, Search, ShoppingCart, UserRound, X } from "lucide-react";
+import Image from "next/image";
 import { useState } from "react";
 import type { FormEvent, ReactElement } from "react";
 import { useCart } from "@/components/providers/cart-provider";
@@ -18,12 +19,16 @@ type HeaderProps = {
 
 const navItems = ["Electronics", "Fashion", "Home & Living", "Beauty", "Sports", "Toys", "Deals"];
 
-export function ShopKartLogo({ inverted = false }: { inverted?: boolean }) {
+export function LeoStoreLogo({ inverted = false }: { inverted?: boolean }) {
   return (
-    <span className="flex items-center gap-2.5 font-black tracking-tight">
-      <ShoppingCart className={inverted ? "text-white" : "text-[#087df1]"} strokeWidth={3} />
-      <span className={inverted ? "text-white" : "text-[#071526]"}>Shop<span className={inverted ? "text-white" : "text-[#087df1]"}>Kart</span></span>
-    </span>
+    <Image
+      src="/leostore-logo.svg"
+      alt="LeoStore.pk"
+      width={190}
+      height={57}
+      priority={!inverted}
+      className="h-auto w-[142px] sm:w-[170px]"
+    />
   );
 }
 
@@ -44,7 +49,7 @@ export function PrimaryHeader({ searchTerm, onSearchChange, onSearchSubmit }: He
   return (
     <header className="shop-header sticky top-0 z-40 bg-white">
       <div className="shop-container flex h-[76px] items-center gap-5 px-4 lg:px-6">
-        <Link href="/" aria-label="ShopKart homepage" className="shrink-0 text-[25px]"><ShopKartLogo /></Link>
+        <Link href="/" aria-label="LeoStore.pk homepage" className="shrink-0"><LeoStoreLogo /></Link>
 
         <form onSubmit={submit} className="mx-auto hidden h-11 max-w-[560px] flex-1 overflow-hidden rounded-md border border-[#dfe7ef] bg-[#f7f9fb] md:flex">
           <input value={searchTerm} onChange={(event) => onSearchChange(event.target.value)} placeholder="Search for products..." className="min-w-0 flex-1 bg-transparent px-5 text-sm text-[#344054] outline-none placeholder:text-[#8c98a8]" />
@@ -76,7 +81,7 @@ export function PrimaryHeader({ searchTerm, onSearchChange, onSearchSubmit }: He
       {menuOpen && (
         <div className="fixed inset-0 z-50 bg-black/30" onClick={() => setMenuOpen(false)}>
           <aside className="ml-auto h-full w-[290px] bg-white p-6 shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <div className="mb-8 flex items-center justify-between text-xl"><ShopKartLogo /><button onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
+            <div className="mb-8 flex items-center justify-between text-xl"><LeoStoreLogo /><button onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
             <div className="space-y-1">
               {navItems.map((item) => <a key={item} href={`#${item.toLowerCase().replaceAll(" ", "-")}`} onClick={() => setMenuOpen(false)} className="block rounded-lg px-3 py-3 text-sm font-semibold text-[#344054] hover:bg-[#f2f7ff]">{item}</a>)}
             </div>

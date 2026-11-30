@@ -3,9 +3,11 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { CATALOG_PAGE_SIZE, HOME_PRODUCT_LIMIT } from "./catalog-params";
 import type { StorefrontProduct } from "@/types/product";
+import { getDiscountedPrice } from "@/lib/product-pricing";
 
 const cardSelect = {
   id: true, name: true, description: true, price: true, image: true, tags: true,
+  discountPercent: true,
   featured: true, category: true, hasVariants: true, inventory: true, createdAt: true,
   variants: { where: { active: true }, select: { price: true, inventory: true } },
 } satisfies Prisma.ProductSelect;
@@ -36,9 +38,15 @@ async function serializeCards(products: CardProduct[]): Promise<StorefrontProduc
   const summaries = new Map(ratings.map((r) => [r.productId, r]));
   return products.map((p) => {
     const summary = summaries.get(p.id);
-    const prices = p.hasVariants ? p.variants.map((v) => Number(v.price ?? p.price)) : [];
+    const originalPrices = p.hasVariants && p.variants.length
+      ? p.variants.map((v) => Number(v.price ?? p.price))
+      : [Number(p.price)];
+    const salePrices = originalPrices.map((price) => getDiscountedPrice(price, p.discountPercent));
+    const cheapestIndex = salePrices.indexOf(Math.min(...salePrices));
     return {
-      id: p.id, name: p.name, description: p.description, price: prices.length ? Math.min(...prices) : Number(p.price),
+      id: p.id, name: p.name, description: p.description, price: salePrices[cheapestIndex],
+      originalPrice: p.discountPercent ? originalPrices[cheapestIndex] : undefined,
+      discountPercent: p.discountPercent,
       image: p.image, tags: p.tags, featured: p.featured, category: p.category,
       hasVariants: p.hasVariants,
       inventory: p.hasVariants ? p.variants.reduce((sum, v) => sum + v.inventory, 0) : p.inventory,
@@ -95,7 +103,7 @@ export const getCatalog = cache(async (category: string | undefined, page: numbe
         WHERE p.archived = false
           ${category ? Prisma.sql`AND p.category = ${category}` : Prisma.empty}
           ${q ? Prisma.sql`AND (p.name ILIKE ${pattern} OR p.description ILIKE ${pattern} OR ${q} = ANY(p.tags))` : Prisma.empty}
-        ORDER BY CASE WHEN p."hasVariants" THEN COALESCE(variant_price.price, p.price::numeric) ELSE p.price::numeric END ${direction}, p.id ASC
+        ORDER BY (CASE WHEN p."hasVariants" THEN COALESCE(variant_price.price, p.price::numeric) ELSE p.price::numeric END) * (100 - COALESCE(p."discountPercent", 0)) / 100 ${direction}, p.id ASC
         LIMIT ${CATALOG_PAGE_SIZE} OFFSET ${(page - 1) * CATALOG_PAGE_SIZE}
       `);
       const rows = await prisma.product.findMany({ where: { ...where, id: { in: ranked.map((p) => p.id) } }, select: cardSelect });

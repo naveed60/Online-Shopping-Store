@@ -42,6 +42,7 @@ export default async function AdminEditProductPage({
           name: product.name,
           description: product.description,
           price: product.price.toNumber(),
+          discountPercent: product.discountPercent,
           image: product.image,
           category: product.category ?? "",
           tags: product.tags,

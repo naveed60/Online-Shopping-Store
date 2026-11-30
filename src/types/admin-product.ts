@@ -20,6 +20,7 @@ export type AdminProductFormInitialData = {
   name: string;
   description: string;
   price: number;
+  discountPercent?: number | null;
   image: string;
   category: string;
   tags: string[];

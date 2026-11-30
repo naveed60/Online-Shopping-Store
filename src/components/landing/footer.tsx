@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Facebook, Instagram, Linkedin, Youtube } from "lucide-react";
-import { ShopKartLogo } from "./primary-header";
+import { LeoStoreLogo } from "./primary-header";
 
 const columns = [
   { title: "Shop", links: ["All Products", "New Arrivals", "Best Sellers", "Deals"] },
@@ -16,7 +16,7 @@ export function Footer() {
       <div className="shop-container px-5 pb-5 pt-10 lg:px-6">
         <div className="grid gap-10 pb-9 sm:grid-cols-2 lg:grid-cols-[1.35fr_repeat(3,1fr)]">
           <div>
-            <div className="mb-3 text-[25px]"><ShopKartLogo inverted /></div>
+            <div className="mb-3"><LeoStoreLogo inverted /></div>
             <p className="text-sm text-white/65">Shop Smarter, Live Better.</p>
             <div className="mt-6 flex gap-3">
               {[Facebook, Instagram, Youtube, Linkedin].map((Icon, index) => <a key={index} href="#" aria-label="Social media" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white/80 transition hover:bg-[#087df1] hover:text-white"><Icon className="h-4 w-4" /></a>)}
@@ -29,7 +29,7 @@ export function Footer() {
             </div>
           ))}
         </div>
-        <div className="border-t border-white/15 pt-5 text-center text-xs text-white/55">© {new Date().getFullYear()} ShopKart. All rights reserved.</div>
+        <div className="border-t border-white/15 pt-5 text-center text-xs text-white/55">© {new Date().getFullYear()} LeoStore.pk. All rights reserved.</div>
       </div>
     </footer>
   );
