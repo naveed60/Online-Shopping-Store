@@ -4,11 +4,12 @@ import { absoluteUrl, indexingEnabled, productPath } from "@/lib/seo";
 import { getValidImageUrl } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
-const SITEMAP_SIZE = 10000;
+const SITEMAP_SIZE = 50000;
 
 export async function generateSitemaps() {
-  const count = indexingEnabled() ? await prisma.product.count({ where: { archived: false } }) : 0;
-  return Array.from({ length: Math.max(1, Math.ceil(count / SITEMAP_SIZE)) }, (_, id) => ({ id }));
+  // Next.js calls this during build to discover sitemap routes. Keep it independent
+  // of the production database; product data is loaded when the sitemap is requested.
+  return [{ id: 0 }];
 }
 
 export default async function sitemap({ id }: { id: Promise<string> }): Promise<MetadataRoute.Sitemap> {
