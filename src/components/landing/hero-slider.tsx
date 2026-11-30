@@ -66,7 +66,7 @@ export function HeroSlider() {
         className="group relative min-h-[330px] overflow-hidden rounded-xl bg-[#dcebfa] outline-none sm:min-h-[390px]"
         role="region"
         aria-roledescription="carousel"
-        aria-label="ShopKart featured products"
+        aria-label="LeoStore.pk featured products"
         tabIndex={0}
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
