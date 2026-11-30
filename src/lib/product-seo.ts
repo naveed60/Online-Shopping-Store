@@ -1,6 +1,7 @@
 import type { StorefrontProduct } from "@/types/product";
 import { absoluteUrl, productPath, SITE_NAME } from "./seo";
 import { getValidImageUrl } from "./utils";
+import { getDiscountedPrice } from "./product-pricing";
 
 export function productStructuredData(product: StorefrontProduct) {
   const url = absoluteUrl(productPath(product.id));
@@ -15,7 +16,7 @@ export function productStructuredData(product: StorefrontProduct) {
     description: product.description, url, image: imageUrls([product.image]), ...rating };
   const variants = (product.variants ?? []).filter((v) => v.active);
   if (!product.hasVariants || !variants.length) {
-    return { ...base, "@type": "Product", productID: product.id, offers: offer(product.price, product.hasVariants ? 0 : product.inventory ?? 0, url) };
+    return { ...base, "@type": "Product", productID: product.id, offers: offer(getDiscountedPrice(product.price, product.discountPercent), product.hasVariants ? 0 : product.inventory ?? 0, url) };
   }
   return {
     ...base, "@type": "ProductGroup", productGroupID: product.id,
@@ -28,7 +29,7 @@ export function productStructuredData(product: StorefrontProduct) {
         description: product.description, url: variantUrl, sku: variant.sku,
         ...(color ? { color: color.name } : {}), ...(variant.size ? { size: variant.size } : {}),
         image: imageUrls(colorImages.length ? colorImages : [product.image]),
-        offers: offer(variant.price ?? product.price, variant.inventory, variantUrl),
+        offers: offer(getDiscountedPrice(variant.price ?? product.price, product.discountPercent), variant.inventory, variantUrl),
       };
     }),
   };

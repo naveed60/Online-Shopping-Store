@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-export const SITE_NAME = "Drape & Line";
-export const SITE_DESCRIPTION = "Shop clothing for men, women and kids, plus everyday accessories at Drape & Line. Explore the latest collections with prices in PKR.";
+export const SITE_NAME = "LeoStore.pk";
+export const SITE_DESCRIPTION = "Shop the latest collections at LeoStore.pk. Explore products, compare prices in PKR, and find something for every day.";
 
 export function getSiteUrl(): URL {
   const configured = process.env.SITE_URL?.trim() || "https://my-store-next-js.vercel.app";
