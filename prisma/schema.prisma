@@ -35,6 +35,7 @@ model Product {
   name        String
   description String
   price       Decimal  @db.Money
+  discountPercent Int?
   image       String
   tags        String[]
   rating      Float    @default(4.5)
