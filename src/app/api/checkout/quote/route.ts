@@ -5,10 +5,16 @@ import { toMinorUnits } from "@/lib/commerce/money";
 import { couponDiscount } from "@/lib/commerce/coupon";
 
 import { checkoutLineSchema, collapseLines, resolveCartLine } from "@/lib/commerce/cart-lines";
+import { readJsonBody } from "@/lib/security/request-body";
+import { clientAddress, consumeRateLimit, rateLimitResponse } from "@/lib/security/rate-limit";
 
 const schema = z.object({ code: z.string().trim().min(1).max(40).regex(/^[a-zA-Z0-9_-]+$/), items: z.array(checkoutLineSchema).min(1).max(20) });
 export async function POST(request: Request) {
-  const parsed = schema.safeParse(await request.json().catch(() => null));
+  const limit = await consumeRateLimit({ scope: "coupon-quote", identifier: clientAddress(request.headers), limit: 60, windowSeconds: 60 });
+  if (!limit.allowed) return rateLimitResponse(limit.retryAfterSeconds);
+  const body = await readJsonBody(request, 32 * 1024);
+  if (!body.ok) return NextResponse.json({ message: body.status === 413 ? "Request body is too large." : "Invalid coupon or cart." }, { status: body.status });
+  const parsed = schema.safeParse(body.value);
   if (!parsed.success) return NextResponse.json({ message: "Invalid coupon or cart." }, { status: 400 });
   let lines;
   try { lines = collapseLines(parsed.data.items); }

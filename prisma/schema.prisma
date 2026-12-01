@@ -12,6 +12,17 @@ enum Role {
   ADMIN
 }
 
+enum PaymentMethod {
+  SAFEPAY
+  CASH_ON_DELIVERY
+}
+
+enum OrderTrackingStatus {
+  READY_TO_DELIVER
+  SENT_TO_DELIVERY_OFFICE
+  SHIPPING_ON_THE_WAY
+}
+
 model User {
   id        String   @id @default(cuid())
   name      String?
@@ -108,6 +119,9 @@ model Order {
   total               Decimal       @db.Money
   totalMinor          Int           @default(0)
   currency            String        @default("PKR")
+  paymentMethod       PaymentMethod @default(SAFEPAY)
+  trackingStatus      OrderTrackingStatus?
+  checkoutIdempotencyKey String?    @unique
   customerEmail       String?
   customerName        String?
   customerPhone       String?
@@ -293,6 +307,13 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+model RateLimitBucket {
+  key              String   @id
+  count            Int      @default(0)
+  windowStartedAt  DateTime @default(now())
+  @@index([windowStartedAt])
 }
 
 model Coupon {

@@ -11,6 +11,7 @@ import {
   validateSafepayWebhookMerchantKey,
   verifySafepayWebhookSignature,
 } from "@/lib/commerce/safepay";
+import { readBodyBytes } from "@/lib/security/request-body";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,9 +25,15 @@ type WebhookEnvelope = {
 };
 
 export async function POST(request: Request) {
-  const rawBody = await request.text();
-  if (Buffer.byteLength(rawBody, "utf8") > MAX_WEBHOOK_BYTES) {
+  const rawBytes = await readBodyBytes(request, MAX_WEBHOOK_BYTES);
+  if (!rawBytes) {
     return NextResponse.json({ message: "Webhook payload is too large." }, { status: 413 });
+  }
+  let rawBody: string;
+  try {
+    rawBody = new TextDecoder("utf-8", { fatal: true }).decode(rawBytes);
+  } catch {
+    return NextResponse.json({ message: "Invalid webhook encoding." }, { status: 400 });
   }
 
   if (!verifySafepayWebhookSignature(rawBody, request.headers.get("x-sfpy-signature"))) {

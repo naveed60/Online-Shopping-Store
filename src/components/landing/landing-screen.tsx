@@ -27,7 +27,7 @@ export function LandingScreen({ products }: { products: StorefrontProduct[] }) {
         <div className="mb-8"><p className="text-xs font-bold uppercase tracking-[.3em] text-[#d9233f]">New arrivals</p><h2 className={`${styles.serif} mt-2 text-5xl md:text-6xl`}>Latest Collection</h2></div>
         <form action="/shop" method="get" role="search" className="mb-8 flex max-w-xl gap-3"><label className="flex flex-1 items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2"><Search size={17} /><span className="sr-only">Search all products</span><input name="q" maxLength={100} placeholder="Search all products" className="w-full bg-transparent text-sm outline-none" /></label><button className="rounded-full bg-[#06472f] px-5 py-2 text-sm font-bold text-white">Search</button></form>
         {products.length ? <div className="grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">{products.map((product) => <CatalogCard key={product.id} product={product} heading="h3" />)}</div> : <p className="rounded-xl bg-white p-8 text-center text-sm">No products are available yet.</p>}
-        <Link href="/shop" className="mt-10 inline-flex rounded-full border border-[#06472f] px-7 py-3 text-sm font-bold text-[#06472f]">View all products</Link>
+        <Link href="/shop" className="mx-auto mt-10 flex w-fit justify-center rounded-full bg-[#06472f] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#083c2b]">View all products</Link>
       </section>
     </main>
     <StorefrontFooter />

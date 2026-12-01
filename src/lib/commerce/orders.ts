@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import {
   EmailType,
   OrderStatus,
+  PaymentMethod,
   PaymentAttemptStatus,
   PaymentStatus,
   Prisma,
@@ -11,6 +12,7 @@ import { prisma } from "@/lib/prisma";
 import { fromMinorUnits, toMinorUnits } from "./money";
 import { couponDiscount } from "./coupon";
 import { orderAccessWhere, type OrderAccess } from "./order-access";
+import { processEmailOutbox } from "./email";
 import {
   createSafepayCheckout,
   createSafepayHostedUrl,
@@ -66,7 +68,8 @@ type CreatedOrder = {
   id: string;
   orderNumber: string;
   totalMinor: number;
-  paymentAttemptId: string;
+  paymentAttemptId?: string;
+  items: Array<{ name: string | null; color: string | null; size: string | null; quantity: number; lineTotalMinor: number | null }>;
 };
 
 function createOrderNumber(): string {
@@ -101,6 +104,7 @@ export async function createPendingOrder(
   access: OrderAccess,
   email: string,
   input: CheckoutInput,
+  paymentMethod: PaymentMethod = PaymentMethod.SAFEPAY,
 ): Promise<CreatedOrder> {
   if (!access.userId && !access.guestAccessHash) {
     throw new CheckoutError("Checkout identity is missing. Please try again.", 403, "CHECKOUT_IDENTITY_REQUIRED");
@@ -177,6 +181,8 @@ export async function createPendingOrder(
         guestAccessHash: access.userId ? null : access.guestAccessHash,
         status: OrderStatus.PENDING,
         paymentStatus: PaymentStatus.PENDING,
+        paymentMethod,
+        checkoutIdempotencyKey: input.idempotencyKey,
         total: fromMinorUnits(totalMinor),
         totalMinor,
         couponId,
@@ -186,7 +192,9 @@ export async function createPendingOrder(
         customerName: input.customerName,
         customerPhone: input.customerPhone,
         shippingAddress: input.shippingAddress,
-        checkoutExpiresAt: new Date(Date.now() + CHECKOUT_LIFETIME_MS),
+        checkoutExpiresAt: paymentMethod === PaymentMethod.CASH_ON_DELIVERY
+          ? null
+          : new Date(Date.now() + CHECKOUT_LIFETIME_MS),
         items: {
           create: lines.map((line) => {
             const product = productById.get(line.productId)!;
@@ -204,25 +212,111 @@ export async function createPendingOrder(
           }),
         },
       },
+      include: { items: true },
     });
 
-    const attempt = await tx.paymentAttempt.create({
-      data: {
-        orderId: order.id,
-        amountMinor: totalMinor,
-        currency: "PKR",
-        idempotencyKey: input.idempotencyKey,
-        status: PaymentAttemptStatus.CREATING,
-      },
-    });
+    let paymentAttemptId: string | undefined;
+    if (paymentMethod === PaymentMethod.SAFEPAY) {
+      const attempt = await tx.paymentAttempt.create({
+        data: {
+          orderId: order.id,
+          amountMinor: totalMinor,
+          currency: "PKR",
+          idempotencyKey: input.idempotencyKey,
+          status: PaymentAttemptStatus.CREATING,
+        },
+      });
+      paymentAttemptId = attempt.id;
+    } else if (order.customerEmail) {
+      await tx.emailOutbox.create({
+        data: {
+          orderId: order.id,
+          type: EmailType.ORDER_CONFIRMATION,
+          recipient: order.customerEmail,
+          payload: createConfirmationPayload(order),
+          idempotencyKey: `order-confirmation/${order.id}/v1`,
+          nextAttemptAt: new Date(Date.now() - 1_000),
+        },
+      });
+    }
 
     return {
       id: order.id,
       orderNumber: order.orderNumber,
       totalMinor,
-      paymentAttemptId: attempt.id,
+      paymentAttemptId,
+      items: order.items.map((item) => ({
+        name: item.name,
+        color: item.color,
+        size: item.size,
+        quantity: item.quantity,
+        lineTotalMinor: item.lineTotalMinor,
+      })),
     };
   }, COMMERCE_TRANSACTION_OPTIONS);
+}
+
+function orderBelongsToAccess(order: { userId: string | null; guestAccessHash: string | null }, access: OrderAccess): boolean {
+  return order.userId
+    ? order.userId === access.userId
+    : Boolean(access.guestAccessHash && order.guestAccessHash === access.guestAccessHash);
+}
+
+export async function createCashOnDeliveryOrder(
+  access: OrderAccess,
+  email: string,
+  input: CheckoutInput,
+): Promise<CreatedOrder> {
+  if (!access.userId && !access.guestAccessHash) {
+    throw new CheckoutError("Checkout identity is missing. Please try again.", 403, "CHECKOUT_IDENTITY_REQUIRED");
+  }
+  const existingSafepayAttempt = await prisma.paymentAttempt.findUnique({
+    where: { idempotencyKey: input.idempotencyKey },
+    select: { id: true },
+  });
+  if (existingSafepayAttempt) {
+    throw new CheckoutError("This checkout request was already used for another payment method.", 409, "IDEMPOTENCY_CONFLICT");
+  }
+
+  const existing = await prisma.order.findUnique({
+    where: { checkoutIdempotencyKey: input.idempotencyKey },
+    include: { items: true },
+  });
+  if (existing) {
+    if (!orderBelongsToAccess(existing, access) || existing.paymentMethod !== PaymentMethod.CASH_ON_DELIVERY) {
+      throw new CheckoutError("This checkout request is not available.", 409, "IDEMPOTENCY_CONFLICT");
+    }
+    if (existing.status === OrderStatus.CANCELLED) {
+      throw new CheckoutError("This order was cancelled. Start a new checkout to place another order.", 409, "CHECKOUT_FINISHED");
+    }
+    try {
+      await processEmailOutbox(1, existing.id);
+    } catch (error) {
+      console.error("[cod-order] Unable to send order confirmation", error);
+    }
+    return {
+      id: existing.id,
+      orderNumber: existing.orderNumber,
+      totalMinor: existing.totalMinor,
+      items: existing.items.map((item) => ({ name: item.name, color: item.color, size: item.size, quantity: item.quantity, lineTotalMinor: item.lineTotalMinor })),
+    };
+  }
+
+  let order: CreatedOrder;
+  try {
+    order = await createPendingOrder(access, email, input, PaymentMethod.CASH_ON_DELIVERY);
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return createCashOnDeliveryOrder(access, email, input);
+    }
+    throw error;
+  }
+  try {
+    await processEmailOutbox(1, order.id);
+  } catch (error) {
+    console.error("[cod-order] Unable to send order confirmation", error);
+  }
+  return order;
 }
 
 export async function releaseOrderInventory(orderId: string): Promise<boolean> {
@@ -309,6 +403,13 @@ export async function createCheckoutSession(
   if (!access.userId && !access.guestAccessHash) {
     throw new CheckoutError("Checkout identity is missing. Please try again.", 403, "CHECKOUT_IDENTITY_REQUIRED");
   }
+  const existingCashOrder = await prisma.order.findUnique({
+    where: { checkoutIdempotencyKey: input.idempotencyKey },
+    select: { paymentMethod: true },
+  });
+  if (existingCashOrder?.paymentMethod === PaymentMethod.CASH_ON_DELIVERY) {
+    throw new CheckoutError("This checkout request was already used for cash on delivery.", 409, "IDEMPOTENCY_CONFLICT");
+  }
   const existing = await prisma.paymentAttempt.findUnique({
     where: { idempotencyKey: input.idempotencyKey },
     include: { order: true },
@@ -369,6 +470,9 @@ export async function createCheckoutSession(
     throw error;
   }
   const { redirectUrl, cancelUrl } = checkoutUrls(created.id);
+  if (!created.paymentAttemptId) {
+    throw new CheckoutError("Unable to start Safepay checkout. Please try again.", 500, "PAYMENT_ATTEMPT_MISSING");
+  }
 
   try {
     const session = await createSafepayCheckout({
@@ -431,14 +535,26 @@ type SafepayWebhookPayload = {
 function createConfirmationPayload(order: {
   orderNumber: string;
   customerName: string | null;
+  customerPhone: string | null;
+  shippingAddress: Prisma.JsonValue | null;
+  paymentMethod: PaymentMethod;
   currency: string;
   totalMinor: number;
   discountMinor: number;
   items: Array<{ name: string | null; color?: string | null; size?: string | null; sku?: string | null; quantity: number; lineTotalMinor: number | null }>;
 }) {
+  const address = order.shippingAddress && typeof order.shippingAddress === "object" && !Array.isArray(order.shippingAddress)
+    ? order.shippingAddress as Record<string, Prisma.JsonValue>
+    : {};
   return {
     orderNumber: order.orderNumber,
     customerName: order.customerName ?? "Customer",
+    customerPhone: order.customerPhone ?? "",
+    deliveryAddress: ["line1", "line2", "city", "province", "postalCode", "country"]
+      .map((key) => address[key])
+      .filter((part): part is string => typeof part === "string" && part.length > 0)
+      .join(", "),
+    paymentMethod: order.paymentMethod,
     currency: order.currency,
     totalMinor: order.totalMinor,
     discountMinor: order.discountMinor,
@@ -691,6 +807,7 @@ export async function getOrderStatusForCustomer(orderId: string, access: OrderAc
       orderNumber: true,
       status: true,
       paymentStatus: true,
+      trackingStatus: true,
       totalMinor: true,
       currency: true,
       paidAt: true,

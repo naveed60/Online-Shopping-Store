@@ -138,7 +138,7 @@ export function HomeHeroSlider() {
         <button type="button" onClick={previous} aria-label="Previous slide" className="absolute left-3 top-1/2 z-20 grid h-11 w-11 -translate-x-2 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#10271b] opacity-0 shadow-lg backdrop-blur transition hover:bg-white focus:translate-x-0 focus:opacity-100 group-hover:translate-x-0 group-hover:opacity-100 sm:left-5"><ChevronLeft className="h-5 w-5" /></button>
         <button type="button" onClick={next} aria-label="Next slide" className="absolute right-3 top-1/2 z-20 grid h-11 w-11 translate-x-2 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#10271b] opacity-0 shadow-lg backdrop-blur transition hover:bg-white focus:translate-x-0 focus:opacity-100 group-hover:translate-x-0 group-hover:opacity-100 sm:right-5"><ChevronRight className="h-5 w-5" /></button>
 
-        <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white/70 px-3 py-2.5 shadow-sm backdrop-blur" role="tablist" aria-label="Choose featured collection">
+        <div className={`${styles.heroPagination} absolute left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white/70 px-3 py-2.5 shadow-sm backdrop-blur`} role="tablist" aria-label="Choose featured collection">
           {slides.map((slide, index) => (
             <button key={slide.image} type="button" role="tab" aria-selected={index === activeIndex} aria-label={`Show slide ${index + 1}: ${slide.title}`} onClick={() => goTo(index)} className="h-2.5 rounded-full bg-[#06472f] transition-all duration-300 motion-reduce:transition-none" style={{ width: index === activeIndex ? 28 : 10, opacity: index === activeIndex ? 1 : 0.28 }} />
           ))}

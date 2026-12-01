@@ -10,6 +10,7 @@ type OrderState = {
   orderNumber: string;
   status: "PENDING" | "PAID" | "FULFILLED" | "CANCELLED";
   paymentStatus: "PENDING" | "PAID" | "FAILED" | "EXPIRED" | "REFUNDED" | "DISPUTED" | "REVIEW";
+  trackingStatus: "READY_TO_DELIVER" | "SENT_TO_DELIVERY_OFFICE" | "SHIPPING_ON_THE_WAY" | null;
   totalMinor: number;
   currency: string;
 };
@@ -106,6 +107,7 @@ export function CheckoutReturnClient({ orderId }: { orderId: string | null }) {
               <span className="text-zinc-500">Total</span>
               <span className="font-semibold text-zinc-900">{formatMinorPkr(order.totalMinor)}</span>
             </div>
+            {order.trackingStatus && <div className="mt-3 flex justify-between gap-4"><span className="text-zinc-500">Delivery tracking</span><span className="font-semibold text-zinc-900">{trackingLabel(order.trackingStatus)}</span></div>}
           </div>
         )}
 
@@ -122,4 +124,12 @@ export function CheckoutReturnClient({ orderId }: { orderId: string | null }) {
       </section>
     </main>
   );
+}
+
+function trackingLabel(status: NonNullable<OrderState["trackingStatus"]>): string {
+  return ({
+    READY_TO_DELIVER: "Ready to deliver",
+    SENT_TO_DELIVERY_OFFICE: "Sent to delivery office",
+    SHIPPING_ON_THE_WAY: "Shipping on the way",
+  })[status];
 }

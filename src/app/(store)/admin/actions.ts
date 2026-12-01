@@ -6,6 +6,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { releaseOrderInventory } from "@/lib/commerce/orders";
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions);
@@ -49,8 +50,59 @@ export async function setRefundStatus(data: FormData) {
 export async function fulfillOrder(data: FormData) {
   await requireAdmin();
   const id = z.string().min(1).max(128).parse(data.get("id"));
-  await prisma.order.updateMany({ where: { id, status: "PAID", paymentStatus: "PAID" }, data: { status: "FULFILLED" } });
+  await prisma.order.updateMany({
+    where: {
+      id,
+      OR: [
+        { status: "PAID", paymentStatus: "PAID" },
+        { paymentMethod: "CASH_ON_DELIVERY", status: "PENDING", paymentStatus: "PENDING" },
+      ],
+    },
+    data: { status: "FULFILLED", paymentStatus: "PAID" },
+  });
   revalidatePath("/admin/orders");
   revalidatePath("/admin/overview");
   revalidatePath("/admin/analytics");
+}
+export async function cancelCashOnDeliveryOrder(data: FormData) {
+  await requireAdmin();
+  const id = z.string().min(1).max(128).parse(data.get("id"));
+  const cancelled = await prisma.$transaction(async (tx) => {
+    const result = await tx.order.updateMany({
+      where: { id, paymentMethod: "CASH_ON_DELIVERY", status: "PENDING", paymentStatus: "PENDING" },
+      data: { status: "CANCELLED", paymentStatus: "FAILED" },
+    });
+    if (result.count === 1) {
+      await tx.emailOutbox.updateMany({
+        where: { orderId: id, status: { in: ["PENDING", "PROCESSING"] } },
+        data: { status: "FAILED", lastError: "Order was cancelled before confirmation delivery." },
+      });
+    }
+    return result;
+  });
+  if (cancelled.count === 1) await releaseOrderInventory(id);
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin/overview");
+  revalidatePath("/admin/analytics");
+}
+export async function updateOrderTracking(data: FormData) {
+  await requireAdmin();
+  const parsed = z.object({
+    id: z.string().min(1).max(128),
+    trackingStatus: z.enum(["READY_TO_DELIVER", "SENT_TO_DELIVERY_OFFICE", "SHIPPING_ON_THE_WAY"]),
+  }).parse({ id: data.get("id"), trackingStatus: data.get("trackingStatus") });
+  const updated = await prisma.order.updateMany({
+    where: {
+      id: parsed.id,
+      status: { not: "CANCELLED" },
+      OR: [
+        { paymentStatus: "PAID" },
+        { paymentMethod: "CASH_ON_DELIVERY", status: "PENDING", paymentStatus: "PENDING" },
+      ],
+    },
+    data: { trackingStatus: parsed.trackingStatus },
+  });
+  if (updated.count !== 1) throw new Error("This order is not eligible for delivery tracking updates.");
+  revalidatePath("/admin/orders");
+  revalidatePath("/info/track-order");
 }
