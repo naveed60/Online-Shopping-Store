@@ -8,7 +8,7 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import { PRIVATE_ROBOTS } from "@/lib/seo";
 
 export const metadata = {
-  title: "Drape & Line Admin",
+  title: "Leo Store Admin",
   robots: PRIVATE_ROBOTS,
 };
 

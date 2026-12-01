@@ -6,9 +6,9 @@ import { pageMetadata } from "@/lib/seo";
 import styles from "@/components/landing/storefront-design.module.css";
 
 const sections = {
-  collections: { title: "Our Collections", description: "Explore Drape & Line clothing for men, women and kids, plus everyday accessories." },
+  collections: { title: "Our Collections", description: "Explore Leo Store clothing for men, women and kids, plus everyday accessories." },
   essentials: { title: "Everyday Essentials", description: "Explore the current clothing and accessories collections. Check each product for available sizes, colours and materials." },
-  stories: { title: "Shopping with Drape & Line", description: "Find your next wardrobe addition with product details, delivery information and customer support." },
+  stories: { title: "Shopping with Leo Store", description: "Find your next wardrobe addition with product details, delivery information and customer support." },
 };
 type Section = keyof typeof sections;
 export function generateStaticParams() { return Object.keys(sections).map((section) => ({ section })); }

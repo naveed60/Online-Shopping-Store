@@ -22,7 +22,7 @@ export async function generateMetadata({ params, searchParams }: Props) {
   const { variant: variantId } = await searchParams;
   const variant = product.variants.find((v) => v.id === variantId);
   const color = product.colors.find((c) => c.id === variant?.colorId);
-  const description = product.description.replace(/\s+/g, " ").trim() || `Explore ${product.name.trim()} at Drape & Line. View product details, available options and current pricing in PKR.`;
+  const description = product.description.replace(/\s+/g, " ").trim() || `Explore ${product.name.trim()} at Leo Store. View product details, available options and current pricing in PKR.`;
   return pageMetadata({ title: product.name, description: description.length > 160 ? `${description.slice(0, 157)}…` : description,
     path: productPath(id), image: getValidImageUrl(color?.images[0] ?? product.image) });
 }

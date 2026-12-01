@@ -114,7 +114,7 @@ export function AdminShell({
               href="/admin/overview"
               className="flex items-baseline gap-1 text-lg font-semibold tracking-tight text-[var(--admin-sidebar-text)]"
             >
-              <span>Drape &amp; Line</span>
+              <span>Leo Store</span>
             </Link>
             <button
               type="button"
@@ -209,7 +209,7 @@ export function AdminShell({
                     Dashboard
                   </h1>
                   <p className="text-sm text-[var(--admin-text-soft)]">
-                    Drape & Line Admin
+                    Leo Store Admin
                   </p>
                 </div>
               </div>
