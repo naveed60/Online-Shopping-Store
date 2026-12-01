@@ -10,7 +10,7 @@ export function generateStaticParams() { return Object.keys(archivedEdits).map((
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!Object.hasOwn(archivedEdits, slug)) notFound();
-  return pageMetadata({ title: archivedEdits[slug], description: "This previous collection is no longer available. Explore the current Drape & Line collections.", path: `/categories/${slug}`, noIndex: true });
+  return pageMetadata({ title: archivedEdits[slug], description: "This previous collection is no longer available. Explore the current Leo Store collections.", path: `/categories/${slug}`, noIndex: true });
 }
 export default async function ArchivedCategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

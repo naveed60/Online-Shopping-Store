@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-export const SITE_NAME = "LeoStore.pk";
+export const SITE_NAME = "Leo Store";
 export const SITE_DESCRIPTION = "Shop the latest collections at LeoStore.pk. Explore products, compare prices in PKR, and find something for every day.";
 
 export function getSiteUrl(): URL {

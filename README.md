@@ -136,7 +136,7 @@ settings because static pages and robots metadata are generated at build time.
   exclusions. Authentication and order authorization continue to protect data;
   crawler directives are not access controls.
 - Former starter category edits are marked as unavailable and `noindex`.
-  Public section pages use Drape & Line branding. Existing product URLs are
+  Public section pages use Leo Store branding. Existing product URLs are
   retained; permanent legacy category redirects use 308 responses.
 
 Before deployment, review actual product descriptions/photos, business contact

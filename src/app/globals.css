@@ -703,7 +703,7 @@ body {
   }
 }
 
-/* Drape & Line admin palette, scoped to the admin shell. */
+/* Leo Store admin palette, scoped to the admin shell. */
 .admin-shell[data-theme="light"] {
   --admin-bg: #f5f1e9;
   --admin-bg-elevated: #ffffff;
