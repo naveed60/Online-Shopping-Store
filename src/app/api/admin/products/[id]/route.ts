@@ -9,6 +9,8 @@ import { PRODUCT_CATEGORY_VALUES } from "@/lib/product-categories";
 
 import { variantConfigurationSchema } from "@/lib/product-variants";
 import { saveProductVariants } from "@/lib/save-product-variants";
+import { readJsonBody } from "@/lib/security/request-body";
+import { hasTrustedOrigin } from "@/lib/security/origin";
 
 const productUpdateSchema = z
   .object({
@@ -39,6 +41,7 @@ export async function PATCH(
   if (!session?.user || session.user.role !== "ADMIN") {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
+  if (!hasTrustedOrigin(request)) return NextResponse.json({ message: "Invalid request origin." }, { status: 403 });
 
   const resolvedParams = await params;
   const productId = resolvedParams?.id;
@@ -48,8 +51,9 @@ export async function PATCH(
   }
 
   try {
-    const body = await request.json();
-    const productData = productUpdateSchema.parse(body);
+    const body = await readJsonBody(request, 128 * 1024);
+    if (!body.ok) return NextResponse.json({ message: body.status === 413 ? "Request body is too large." : "Invalid JSON payload." }, { status: body.status });
+    const productData = productUpdateSchema.parse(body.value);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const updateData: any = {};
@@ -140,6 +144,7 @@ export async function DELETE(
   if (!session?.user || session.user.role !== "ADMIN") {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
+  if (!hasTrustedOrigin(request)) return NextResponse.json({ message: "Invalid request origin." }, { status: 403 });
 
   const resolvedParams = await params;
   const productId = resolvedParams?.id;

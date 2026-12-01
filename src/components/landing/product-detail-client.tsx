@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Heart, MessageCircle, ShoppingBag } from "lucide-react";
+import { ChevronLeft, ChevronRight, MessageCircle, ShoppingBag } from "lucide-react";
 import { useCart } from "@/components/providers/cart-provider";
-import { useFavorites } from "@/components/providers/favorites-provider";
 import { formatPrice, getValidImageUrl } from "@/lib/utils";
 import { type StorefrontProduct } from "@/types/product";
 import { StorefrontShell } from "./storefront-shell";
@@ -16,7 +15,6 @@ import { openWhatsAppOrder } from "@/lib/whatsapp";
 type Product = StorefrontProduct & { inventory: number };
 export function ProductDetailClient({ product, categoryLabel, validImage, children, initialVariantId }: { product: Product; categoryLabel: string; validImage: string | null; children: ReactNode; initialVariantId?: string }) {
   const { addItem } = useCart();
-  const { isFavorite, toggleFavorite } = useFavorites();
   const variants = (product.variants ?? []).filter((v) => v.active);
   const colors = (product.colors ?? []).filter((c) => variants.some((v) => v.colorId === c.id));
   const sizes = [...new Set(variants.map((v) => v.size).filter(Boolean))];
@@ -104,7 +102,7 @@ export function ProductDetailClient({ product, categoryLabel, validImage, childr
           {selectedVariant && <p className="text-xs text-black/55">SKU: {selectedVariant.sku}</p>}
         </div>}
         <p aria-live="polite" className={`mt-6 text-sm font-semibold ${needsChoice || inStock ? "text-[#06472f]" : "text-red-700"}`}>{needsChoice ? "Choose your options to check availability." : inStock ? `${inventory} in stock` : "Out of stock"}</p>
-        <div className="mt-8 flex flex-wrap gap-3"><button type="button" disabled={!inStock} onClick={() => addItem(product, selectedVariant ? { id: selectedVariant.id, color: selectedColor?.name, size: selectedVariant.size, sku: selectedVariant.sku, price, inventory, image: currentPhoto ?? product.image } : undefined)} className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#06472f] px-7 py-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"><ShoppingBag size={18} />{needsChoice ? "Select options" : inStock ? "Add to bag" : "Out of stock"}</button><button type="button" disabled={!inStock} onClick={() => openWhatsAppOrder(["Hi, I’d like to order:", `${product.name}${selectedColor ? ` — ${selectedColor.name}` : ""}${selectedVariant?.size ? ` / ${selectedVariant.size}` : ""}`, `Quantity: 1`, `Price: ${formatPrice(price)}`, selectedVariant?.sku ? `SKU: ${selectedVariant.sku}` : "", `Product: ${window.location.origin}${window.location.pathname}${window.location.search}`].filter(Boolean).join("\n"))} className="flex flex-1 items-center justify-center gap-2 rounded-full border border-[#06472f] px-5 py-4 text-sm font-bold text-[#06472f] disabled:cursor-not-allowed disabled:opacity-50"><MessageCircle size={18} />Order via WhatsApp</button><button type="button" onClick={() => toggleFavorite(product)} aria-pressed={isFavorite(product.id)} aria-label={isFavorite(product.id) ? "Remove from favorites" : "Add to favorites"} className="grid h-14 w-14 place-items-center rounded-full border border-black/20"><Heart size={20} className={isFavorite(product.id) ? "fill-[#d9233f] text-[#d9233f]" : ""} /></button></div>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-stretch"><button type="button" disabled={!inStock} onClick={() => addItem(product, selectedVariant ? { id: selectedVariant.id, color: selectedColor?.name, size: selectedVariant.size, sku: selectedVariant.sku, price, inventory, image: currentPhoto ?? product.image } : undefined)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#06472f] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#083c2b] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-1 sm:px-7 sm:py-4"><ShoppingBag size={18} />{needsChoice ? "Select options" : inStock ? "Add to bag" : "Out of stock"}</button><button type="button" disabled={!inStock} onClick={() => openWhatsAppOrder(["Hi, I’d like to order:", `${product.name}${selectedColor ? ` — ${selectedColor.name}` : ""}${selectedVariant?.size ? ` / ${selectedVariant.size}` : ""}`, `Quantity: 1`, `Price: ${formatPrice(price)}`, selectedVariant?.sku ? `SKU: ${selectedVariant.sku}` : "", `Product: ${window.location.origin}${window.location.pathname}${window.location.search}`].filter(Boolean).join("\n"))} className="flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#06472f] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#083c2b] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-1 sm:px-5 sm:py-4"><MessageCircle size={18} />Order via WhatsApp</button></div>
       <p className="mt-6 text-sm leading-6 text-black/60">See <Link href="/info/shipping-delivery" className="underline">delivery information</Link> and our <Link href="/info/returns-exchanges" className="underline">returns &amp; exchanges policy</Link> before ordering.</p>
       </div>
     </div>{children}

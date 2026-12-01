@@ -10,22 +10,26 @@ import { featuredProducts } from "@/data/products";
 const prisma = new PrismaClient();
 
 async function main() {
-  const rawPassword = process.env.SEED_ADMIN_PASSWORD ?? "admin123";
-  const password = await bcrypt.hash(rawPassword, 10);
-
-  const admin = await prisma.user.upsert({
+  const rawPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (!rawPassword || Buffer.byteLength(rawPassword, "utf8") < 16 || Buffer.byteLength(rawPassword, "utf8") > 72) {
+    throw new Error("SEED_ADMIN_PASSWORD must be 16–72 bytes and explicitly configured before seeding.");
+  }
+  const existingAdmin = await prisma.user.findUnique({
     where: { email: "admin@nextshop.dev" },
-    update: {
-      role: Role.ADMIN,
-      password,
-    },
-    create: {
+  });
+  if (existingAdmin && existingAdmin.role !== Role.ADMIN) {
+    throw new Error("admin@nextshop.dev already belongs to a non-admin account. Promote an account through a controlled admin procedure.");
+  }
+  const admin = existingAdmin
+    ? existingAdmin
+    : await prisma.user.create({
+      data: {
       email: "admin@nextshop.dev",
       name: "Design Lead",
-      password,
+      password: await bcrypt.hash(rawPassword, 10),
       role: Role.ADMIN,
-    },
-  });
+      },
+    });
 
   for (const product of featuredProducts) {
     const data = {

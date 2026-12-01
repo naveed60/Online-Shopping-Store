@@ -6,6 +6,9 @@ import { formatMinorPkr } from "./money";
 type ConfirmationEmailPayload = {
   orderNumber: string;
   customerName: string;
+  customerPhone?: string;
+  deliveryAddress?: string;
+  paymentMethod?: "SAFEPAY" | "CASH_ON_DELIVERY";
   currency: string;
   totalMinor: number;
   discountMinor?: number;
@@ -33,6 +36,9 @@ function isConfirmationPayload(value: Prisma.JsonValue): value is ConfirmationEm
   return (
     typeof payload.orderNumber === "string" &&
     typeof payload.customerName === "string" &&
+    (payload.customerPhone === undefined || typeof payload.customerPhone === "string") &&
+    (payload.deliveryAddress === undefined || typeof payload.deliveryAddress === "string") &&
+    (payload.paymentMethod === undefined || payload.paymentMethod === "SAFEPAY" || payload.paymentMethod === "CASH_ON_DELIVERY") &&
     typeof payload.totalMinor === "number" &&
     Array.isArray(payload.items)
   );
@@ -50,6 +56,7 @@ function renderConfirmationEmail(payload: ConfirmationEmailPayload): { html: str
     )
     .join("");
   const total = formatMinorPkr(payload.totalMinor);
+  const cashOnDelivery = payload.paymentMethod === "CASH_ON_DELIVERY";
   const textItems = payload.items
     .map((item) => `${item.name} × ${item.quantity} — ${formatMinorPkr(item.lineTotalMinor)}`)
     .join("\n");
@@ -61,7 +68,10 @@ function renderConfirmationEmail(payload: ConfirmationEmailPayload): { html: str
           <main style="max-width: 600px; margin: 32px auto; background: #ffffff; padding: 36px; border-radius: 20px;">
             <p style="margin: 0 0 8px; color: #71717a; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase;">NextShop</p>
             <h1 style="margin: 0 0 16px; font-size: 26px;">Thanks for your order, ${escapeHtml(payload.customerName)}.</h1>
-            <p style="margin: 0 0 28px; color: #52525b; line-height: 1.5;">Your Safepay payment has been confirmed. We’ll let you know when your order is on its way.</p>
+            <p style="margin: 0 0 28px; color: #52525b; line-height: 1.5;">${cashOnDelivery ? "Your order is placed. Please pay the total in cash when it is delivered." : "Your Safepay payment has been confirmed. We’ll let you know when your order is on its way."}</p>
+            <p style="margin: 0 0 8px; color: #52525b;">Payment: ${cashOnDelivery ? "Cash on delivery" : "Paid securely with Safepay"}</p>
+            ${payload.customerPhone ? `<p style="margin: 0 0 8px; color: #52525b;">Phone: ${escapeHtml(payload.customerPhone)}</p>` : ""}
+            ${payload.deliveryAddress ? `<p style="margin: 0 0 20px; color: #52525b;">Delivery address: ${escapeHtml(payload.deliveryAddress)}</p>` : ""}
             <p style="margin: 0 0 20px; font-weight: 700;">Order ${escapeHtml(payload.orderNumber)}</p>
             <table style="width: 100%; border-collapse: collapse; border-top: 1px solid #e4e4e7; border-bottom: 1px solid #e4e4e7;">
               <tbody>${items}</tbody>
@@ -72,7 +82,7 @@ function renderConfirmationEmail(payload: ConfirmationEmailPayload): { html: str
           </main>
         </body>
       </html>`,
-    text: `Thanks for your order, ${payload.customerName}.\n\nYour Safepay payment has been confirmed.\nOrder ${payload.orderNumber}\n\n${textItems}${payload.discountMinor ? `\n\nDiscount: −${formatMinorPkr(payload.discountMinor)}` : ""}\n\nTotal: ${total}`,
+    text: `Thanks for your order, ${payload.customerName}.\n\n${cashOnDelivery ? "Your order is placed. Please pay the total in cash when it is delivered." : "Your Safepay payment has been confirmed."}\nOrder ${payload.orderNumber}\nPayment: ${cashOnDelivery ? "Cash on delivery" : "Paid securely with Safepay"}${payload.customerPhone ? `\nPhone: ${payload.customerPhone}` : ""}${payload.deliveryAddress ? `\nDelivery address: ${payload.deliveryAddress}` : ""}\n\n${textItems}${payload.discountMinor ? `\n\nDiscount: −${formatMinorPkr(payload.discountMinor)}` : ""}\n\nTotal: ${total}`,
   };
 }
 
@@ -106,7 +116,7 @@ async function sendOutboxEmail(job: {
     {
       from,
       to: [job.recipient],
-      subject: `Order confirmed — ${job.payload.orderNumber}`,
+      subject: `${job.payload.paymentMethod === "CASH_ON_DELIVERY" ? "Order placed" : "Order confirmed"} — ${job.payload.orderNumber}`,
       html: content.html,
       text: content.text,
     },
@@ -123,11 +133,12 @@ async function sendOutboxEmail(job: {
 }
 
 /** Processes queued emails. It is safe to invoke from cron or a job worker. */
-export async function processEmailOutbox(limit = 20): Promise<{ sent: number; retried: number; failed: number }> {
+export async function processEmailOutbox(limit = 20, orderId?: string): Promise<{ sent: number; retried: number; failed: number }> {
   const now = new Date();
   const staleProcessingBefore = new Date(Date.now() - 10 * 60 * 1_000);
   const jobs = await prisma.emailOutbox.findMany({
     where: {
+      ...(orderId ? { orderId } : {}),
       OR: [
         { status: EmailStatus.PENDING, nextAttemptAt: { lte: now } },
         { status: EmailStatus.PROCESSING, updatedAt: { lte: staleProcessingBefore } },

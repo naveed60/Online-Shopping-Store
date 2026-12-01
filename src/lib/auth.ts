@@ -4,9 +4,10 @@ import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import bcrypt from "bcrypt";
 import { prisma } from "./prisma";
 import { z } from "zod";
+import { clientAddress, consumeRateLimit, isRateLimited } from "@/lib/security/rate-limit";
 
 const credentialsSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().email(),
   password: z.string().min(6),
 });
 
@@ -27,15 +28,23 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         const parsed = credentialsSchema.safeParse(credentials);
         if (!parsed.success) {
           return null;
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email: parsed.data.email },
-        });
+        const normalizedEmail = parsed.data.email.toLowerCase();
+        const [ipLimit, accountLimited] = await Promise.all([
+          consumeRateLimit({ scope: "login-ip", identifier: clientAddress(request.headers ?? {}), limit: 25, windowSeconds: 15 * 60 }),
+          isRateLimited({ scope: "login-fail-account", identifier: normalizedEmail, limit: 8, windowSeconds: 15 * 60 }),
+        ]);
+        if (!ipLimit.allowed || accountLimited) return null;
+
+        // Prefer the exact legacy address, then allow normalized addresses
+        // created by the registration flow without breaking older accounts.
+        const user = await prisma.user.findUnique({ where: { email: parsed.data.email } })
+          ?? await prisma.user.findUnique({ where: { email: normalizedEmail } });
 
         if (!user?.password) {
           return null;
@@ -47,6 +56,7 @@ export const authOptions: NextAuthOptions = {
         );
 
         if (!isValid) {
+          await consumeRateLimit({ scope: "login-fail-account", identifier: normalizedEmail, limit: 8, windowSeconds: 15 * 60 });
           return null;
         }
 

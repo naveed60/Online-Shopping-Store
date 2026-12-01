@@ -9,6 +9,8 @@ import { PRODUCT_CATEGORY_VALUES } from "@/lib/product-categories";
 
 import { variantFields, variantConfigurationSchema } from "@/lib/product-variants";
 import { saveProductVariants } from "@/lib/save-product-variants";
+import { readJsonBody } from "@/lib/security/request-body";
+import { hasTrustedOrigin } from "@/lib/security/origin";
 
 const productCreateSchema = z.object({
   ...variantFields,
@@ -71,10 +73,12 @@ export async function POST(request: Request) {
   if (!session?.user || session.user.role !== "ADMIN") {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
+  if (!hasTrustedOrigin(request)) return NextResponse.json({ message: "Invalid request origin." }, { status: 403 });
 
   try {
-    const body = await request.json();
-    const productData = productCreateSchema.parse(body);
+    const body = await readJsonBody(request, 128 * 1024);
+    if (!body.ok) return NextResponse.json({ message: body.status === 413 ? "Request body is too large." : "Invalid JSON payload." }, { status: body.status });
+    const productData = productCreateSchema.parse(body.value);
 
     const configuration = variantConfigurationSchema.parse(productData);
     await prisma.$transaction(async (tx) => {

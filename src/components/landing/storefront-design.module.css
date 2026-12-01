@@ -14,3 +14,14 @@
 .storefront a {
   -webkit-tap-highlight-color: transparent;
 }
+
+.heroPagination {
+  top: calc((100vw - 2rem) * 0.64);
+}
+
+@media (min-width: 768px) {
+  .heroPagination {
+    top: auto;
+    bottom: 1.25rem;
+  }
+}
