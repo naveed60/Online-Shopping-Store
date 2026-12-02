@@ -86,7 +86,7 @@ export function HomeHeroSlider() {
   return (
     <section className="mx-auto max-w-[1440px] px-4 pb-10 pt-6 md:px-8 md:pb-12 md:pt-8" aria-label="Featured collections">
       <div
-        className="group relative isolate min-h-[560px] overflow-hidden rounded-[30px] bg-[#f3eee7] shadow-[0_18px_60px_rgba(30,48,38,.08)] outline-none sm:min-h-[600px] md:min-h-[560px]"
+        className="group relative isolate min-h-[640px] overflow-hidden rounded-[30px] bg-[#f3eee7] shadow-[0_18px_60px_rgba(30,48,38,.08)] outline-none sm:min-h-[600px] md:min-h-[560px]"
         role="region"
         aria-roledescription="carousel"
         aria-label="LeoStore.pk featured collections"
@@ -123,13 +123,13 @@ export function HomeHeroSlider() {
               className={slide.cutout ? "max-h-[270px] object-contain object-top md:max-h-none md:object-right" : "object-contain object-top md:object-right"}
             />
             {!slide.cutout && <div className="absolute inset-0 bg-gradient-to-t from-[#fbfaf8] via-[#fbfaf8]/90 to-transparent md:bg-gradient-to-r md:from-[#fbfaf8]/95 md:via-[#fbfaf8]/75 md:via-45% md:to-transparent" />}
-            <div className="relative z-10 flex min-h-[560px] flex-col justify-end px-6 pb-16 pt-[290px] sm:min-h-[600px] sm:px-10 md:min-h-[560px] md:max-w-[56%] md:justify-center md:px-12 md:py-16">
+            <div className="relative z-10 flex min-h-[640px] flex-col justify-end px-6 pb-12 pt-[250px] sm:min-h-[600px] sm:px-10 md:min-h-[560px] md:max-w-[56%] md:justify-center md:px-12 md:py-16">
               <span className="mb-4 text-[11px] font-bold uppercase tracking-[.3em] text-[#d9233f]">{slide.eyebrow}</span>
               <h1 className={`${styles.serif} max-w-[560px] text-[42px] leading-[.98] tracking-[-.045em] text-[#111614] sm:text-6xl md:text-[4.7rem]`}>{slide.title}</h1>
               <p className="mt-5 max-w-[420px] text-[15px] leading-7 text-[#3e4842] sm:text-base">{slide.description}</p>
-              <div className="mt-7 flex flex-wrap items-center gap-3">
-                <Link href={slide.href} tabIndex={index === activeIndex ? 0 : -1} className="inline-flex rounded-full bg-[#06472f] px-7 py-4 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:bg-[#083c2b]">{slide.button}</Link>
-                <Link href="/shop" tabIndex={index === activeIndex ? 0 : -1} className="inline-flex rounded-full border border-[#06472f]/35 bg-white/60 px-7 py-4 text-sm font-bold text-[#143c2c] transition hover:bg-white">Explore all</Link>
+              <div className="mt-7 flex flex-col items-start gap-3 min-[420px]:flex-row min-[420px]:items-center">
+                <Link href={slide.href} tabIndex={index === activeIndex ? 0 : -1} className="inline-flex min-h-11 max-w-full items-center justify-center whitespace-nowrap rounded-full bg-[#06472f] px-7 py-2.5 text-center text-sm font-bold leading-5 text-white transition hover:-translate-y-0.5 hover:bg-[#083c2b]">{slide.button}</Link>
+                <Link href="/shop" tabIndex={index === activeIndex ? 0 : -1} className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full border border-[#06472f]/35 bg-white/60 px-7 py-2.5 text-center text-sm font-bold leading-5 text-[#143c2c] transition hover:bg-white">Explore all</Link>
               </div>
             </div>
           </article>
