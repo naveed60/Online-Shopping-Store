@@ -93,7 +93,7 @@ model ProductVariant {
   position Int @default(0)
   sku String @unique
   price Decimal? @db.Money
-  inventory Int @default(0)
+  inventory Int @default(2)
   active Boolean @default(true)
   orderItems OrderItem[]
   @@unique([productId, optionKey])

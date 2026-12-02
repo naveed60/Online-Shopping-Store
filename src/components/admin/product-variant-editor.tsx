@@ -29,7 +29,7 @@ export function ProductVariantEditor({ value, onChange, basePrice, onUploading, 
       const key = variantOptionKey({ colorId: color?.id ?? null, size });
       const existing = variants.find((v) => variantOptionKey(v) === key);
       if (existing) existing.active = true;
-      else variants.push({ id: crypto.randomUUID(), colorId: color?.id ?? null, size, sku: `SKU-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, price: null, inventory: 0, active: true });
+      else variants.push({ id: crypto.randomUUID(), colorId: color?.id ?? null, size, sku: `SKU-${crypto.randomUUID().slice(0, 8).toUpperCase()}`, price: null, inventory: 2, active: true });
     }
     onChange({ ...value, variants });
     onPending(false);
