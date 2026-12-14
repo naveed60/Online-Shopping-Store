@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import type { StorefrontProduct } from "@/types/product";
 import { CATALOG_PAGE_SIZE, catalogPath } from "@/lib/catalog-params";
-import { PRODUCT_CATEGORY_VALUES, categoryLabel } from "@/lib/product-categories";
 import { StorefrontShell } from "./storefront-shell";
 import { CatalogCard } from "./catalog-card";
 import styles from "./storefront-design.module.css";
@@ -33,6 +32,5 @@ export function CollectionClient({ title, description, path, products, total, pa
       {pageNumbers.map((number, index) => <span key={number} className="flex items-center gap-3">{index > 0 && number > pageNumbers[index - 1] + 1 && <span aria-hidden="true">…</span>}{number === page ? <span aria-current="page" aria-label={`Page ${number}`} className="rounded-full bg-[#06472f] px-4 py-2 text-white">{number}</span> : <Link prefetch={false} href={link(number)} aria-label={`Page ${number}`} className="rounded-full border border-black/15 px-4 py-2">{number}</Link>}</span>)}
       {page < pages && <Link prefetch={false} href={link(page + 1)} className="rounded-full border border-black/15 px-4 py-2">Next</Link>}
     </nav>}
-    <aside className="mt-14 border-t border-black/10 pt-8"><h2 className={`${styles.serif} text-3xl`}>Explore our collections</h2><div className="mt-4 flex flex-wrap gap-4">{PRODUCT_CATEGORY_VALUES.map((category) => <Link key={category} href={`/collection/${category}`} className="text-sm font-semibold text-[#06472f] underline">{categoryLabel(category)}</Link>)}</div><p className="mt-5 text-sm text-black/65">Check each product for available sizes and colours. Visit our <Link href="/info/shipping-delivery" className="underline">delivery information</Link> and <Link href="/info/returns-exchanges" className="underline">returns policy</Link> before ordering.</p></aside>
   </main></StorefrontShell>;
 }

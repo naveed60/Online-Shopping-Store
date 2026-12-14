@@ -16,7 +16,7 @@ const categoryImages: Record<string, string> = {
 };
 
 export function LandingScreen({ products }: { products: StorefrontProduct[] }) {
-  return <div className={`${styles.storefront} min-h-screen overflow-x-hidden bg-[#fbfaf8] text-[#101414]`}>
+  return <div className={`${styles.storefront} min-h-screen overflow-x-clip bg-[#fbfaf8] text-[#101414]`}>
     <StorefrontHeader />
     <main>
       <HomeHeroSlider />
