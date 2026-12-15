@@ -51,7 +51,7 @@ model Product {
   tags        String[]
   rating      Float    @default(4.5)
   inventory   Int      @default(25)
-  category    String   @default("")
+  categoryId  String
   featured    Boolean  @default(false)
   archived    Boolean  @default(false)
   createdAt   DateTime @default(now())
@@ -60,13 +60,32 @@ model Product {
   hasVariants Boolean @default(false)
   colors ProductColor[]
   variants ProductVariant[]
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
 
   cartItems  CartItem[]
   orderItems OrderItem[]
   reviews ProductReview[]
 
-  @@index([archived, category, createdAt, id])
+  @@index([archived, categoryId, createdAt, id])
   @@index([archived, createdAt, id])
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  parentId  String?
+  active    Boolean  @default(true)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@index([parentId, active, position])
+  @@index([active, position])
 }
 
 model ProductColor {

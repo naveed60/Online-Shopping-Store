@@ -1,13 +1,11 @@
 "use client";
 
-import { ChangeEvent, useMemo, useRef, useState } from "react";
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { PyramidLoader } from "@/components/ui/pyramid-loader";
-
-import { PRODUCT_CATEGORIES } from "@/lib/product-categories";
 
 import type { AdminProductFormInitialData } from "@/types/admin-product";
 
@@ -26,6 +24,14 @@ type ProductFormState = {
   rating: string;
   featured: boolean;
 };
+type CategoryNode = { id: string; name: string; slug: string; children: CategoryNode[] };
+
+function flattenCategories(nodes: CategoryNode[], depth = 0): { slug: string; label: string; disabled: boolean }[] {
+  return nodes.flatMap((node) => [
+    { slug: node.slug, label: `${"— ".repeat(depth)}${node.name}`, disabled: node.children.length > 0 },
+    ...flattenCategories(node.children, depth + 1),
+  ]);
+}
 
 const defaultFormState: ProductFormState = {
   name: "",
@@ -91,6 +97,14 @@ export function AdminProductForm({
   const [variantsPending, setVariantsPending] = useState(false);
   const [uploadingVariants, setUploadingVariants] = useState(false);
   const [editorKey, setEditorKey] = useState(0);
+  const [categories, setCategories] = useState<CategoryNode[]>([]);
+  const categoryOptions = useMemo(() => flattenCategories(categories), [categories]);
+
+  useEffect(() => {
+    fetch("/api/admin/categories").then((response) => response.ok ? response.json() : Promise.reject(new Error("Unable to load categories")))
+      .then((payload) => setCategories(payload.categories ?? []))
+      .catch(() => toast.error("Unable to load product categories"));
+  }, []);
 
   const formTitle = useMemo(
     () => (mode === "edit" ? "Update product" : "Add a new product"),
@@ -205,7 +219,7 @@ export function AdminProductForm({
                   price: parseFloat(productForm.price),
                   discountPercent: productForm.discountPercent === "" ? null : Number(productForm.discountPercent),
                   image: productForm.image,
-                  category: productForm.category,
+                  categorySlug: productForm.category,
                   tags,
                   inventory: Number(productForm.inventory),
                   featured: productForm.featured,
@@ -307,9 +321,9 @@ export function AdminProductForm({
             <option value="" disabled>
               Select a category...
             </option>
-            {PRODUCT_CATEGORIES.map((category) => (
-              <option key={category.value} value={category.value}>
-                {category.label}
+            {categoryOptions.map((category) => (
+              <option key={category.slug} value={category.slug} disabled={category.disabled}>
+                {category.label}{category.disabled ? " (select a subcategory)" : ""}
               </option>
             ))}
           </select>

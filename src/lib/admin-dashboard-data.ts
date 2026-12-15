@@ -114,6 +114,7 @@ export async function getDashboardData(): Promise<DashboardData> {
         where: { archived: false },
         take: 5,
         orderBy: { createdAt: "desc" },
+        include: { category: { select: { slug: true } } },
       }),
     ]);
 
@@ -186,8 +187,7 @@ export async function getDashboardData(): Promise<DashboardData> {
         priceLabel: formatPkr(product.price.toNumber()),
         priceValue: product.price.toNumber(),
         featured: product.featured,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        category: (product as any).category ?? "",
+        category: product.category.slug,
         description: product.description,
         image: product.image,
         tags: product.tags,

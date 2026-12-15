@@ -5,7 +5,6 @@ import { z } from "zod";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { PRODUCT_CATEGORY_VALUES } from "@/lib/product-categories";
 
 import { variantFields, variantConfigurationSchema } from "@/lib/product-variants";
 import { saveProductVariants } from "@/lib/save-product-variants";
@@ -19,7 +18,7 @@ const productCreateSchema = z.object({
   image: z.string().min(1),
   price: z.coerce.number().positive(),
   discountPercent: z.coerce.number().int().min(0).max(99).nullable().optional(),
-  category: z.enum(PRODUCT_CATEGORY_VALUES),
+  categorySlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   tags: z.array(z.string()).optional().default([]),
   inventory: z.coerce.number().int().min(0).default(25),
   featured: z.boolean().default(false),
@@ -46,6 +45,7 @@ export async function GET(request: Request) {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     skip: (page - 1) * PRODUCTS_PER_PAGE,
     take: PRODUCTS_PER_PAGE,
+    include: { category: { select: { slug: true, name: true } } },
   });
 
   return NextResponse.json({
@@ -57,7 +57,7 @@ export async function GET(request: Request) {
       priceValue: product.price.toNumber(),
       featured: product.featured,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      category: (product as any).category ?? "",
+      category: product.category.slug,
       description: product.description,
       image: product.image,
       tags: product.tags,
@@ -82,9 +82,11 @@ export async function POST(request: Request) {
 
     const configuration = variantConfigurationSchema.parse(productData);
     await prisma.$transaction(async (tx) => {
-      const { colors, variants, ...data } = productData;
+      const { colors, variants, categorySlug, ...data } = productData;
       void colors; void variants;
-      const product = await tx.product.create({ data: { ...data, price: new Prisma.Decimal(data.price) } });
+      const category = await tx.category.findFirst({ where: { slug: categorySlug, active: true }, select: { id: true } });
+      if (!category) throw new Error("CATEGORY_NOT_FOUND");
+      const product = await tx.product.create({ data: { ...data, categoryId: category.id, price: new Prisma.Decimal(data.price) }, include: { category: true } });
       await saveProductVariants(tx, product.id, configuration);
     }, { timeout: 20000 });
 
@@ -106,6 +108,7 @@ export async function POST(request: Request) {
       );
     }
 
+    if (error instanceof Error && error.message === "CATEGORY_NOT_FOUND") return NextResponse.json({ message: "Select a valid active category." }, { status: 400 });
     return NextResponse.json(
       { message: "Unable to create product" },
       { status: 500 },
