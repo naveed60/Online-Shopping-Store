@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { getProduct, getProductRating } from "@/lib/catalog";
 import { ProductReviews, RelatedProducts } from "@/components/landing/product-detail-sections";
 import { ProductDetailClient } from "@/components/landing/product-detail-client";
-import { categoryLabel as getCategoryLabel } from "@/lib/product-categories";
 import { getValidImageUrl } from "@/lib/utils";
 import { JsonLd } from "@/components/seo/json-ld";
 import { breadcrumbData, pageMetadata, productPath } from "@/lib/seo";
@@ -49,12 +48,12 @@ async function ProductContent({ id, raw, initialVariantId }: {
     tags: raw.tags as string[],
     ...summary,
     featured: raw.featured as boolean,
-    category: (raw.category as string) ?? "",
+    category: raw.category.slug,
     inventory: raw.inventory as number,
     createdAt: (raw.createdAt as Date).toISOString(),
   };
 
-  const categoryLabel = getCategoryLabel(product.category);
+  const categoryLabel = raw.category.name;
   const validImage = getValidImageUrl(product.image);
 
   return (
