@@ -45,7 +45,7 @@ async function main() {
     await prisma.product.upsert({
       where: { id: product.id },
       update: data,
-      create: { id: product.id, ...data },
+      create: { id: product.id, ...data, category: { connect: { id: "cat-men-clothing" } } },
     });
   }
 
