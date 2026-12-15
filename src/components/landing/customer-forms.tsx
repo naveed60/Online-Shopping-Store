@@ -7,13 +7,17 @@ import { submitRefund, submitReview } from "@/app/(store)/customer-actions";
 
 const field = "mt-2 w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-sm outline-none focus:border-[#06472f]";
 export function ReviewForm({ productId }: { productId: string }) {
+  const { status } = useSession();
   const [result, action, pending] = useActionState(submitReview, { message: "", success: false });
   const [rating, setRating] = useState(5);
   const [hoverRating, setHoverRating] = useState(0);
   if (result.success) return <p role="status" className="text-sm text-[#06472f]">{result.message}</p>;
+  if (status === "loading") return <p role="status" className="text-sm text-black/60">Loading review form…</p>;
   return <form action={action} className="max-w-xl space-y-4"><input type="hidden" name="productId" value={productId} />
-    <label className="block text-sm font-bold">Your name<input name="name" autoComplete="name" required minLength={2} maxLength={100} className={field} /></label>
-    <label className="block text-sm font-bold">Email<input name="email" type="email" autoComplete="email" required maxLength={254} className={field} /><span className="mt-1 block text-xs font-normal text-black/60">Your email will not be published.</span></label>
+    {status === "unauthenticated" && <>
+      <label className="block text-sm font-bold">Your name<input name="name" autoComplete="name" required minLength={2} maxLength={100} className={field} /></label>
+      <label className="block text-sm font-bold">Email<input name="email" type="email" autoComplete="email" required maxLength={254} className={field} /><span className="mt-1 block text-xs font-normal text-black/60">Your email will not be published.</span></label>
+    </>}
     <fieldset disabled={pending}>
     <legend className="text-sm font-bold">Rating</legend>
     <div className="mt-2 flex w-fit gap-1" onMouseLeave={() => setHoverRating(0)}>
