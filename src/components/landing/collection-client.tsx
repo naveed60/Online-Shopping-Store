@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
 import type { StorefrontProduct } from "@/types/product";
 import { CATALOG_PAGE_SIZE, catalogPath } from "@/lib/catalog-params";
 import { StorefrontShell } from "./storefront-shell";
@@ -20,8 +19,7 @@ export function CollectionClient({ title, description, path, products, total, pa
     <h1 className={`${styles.serif} mt-3 text-5xl md:text-6xl`}>{title}</h1>
     <p className="mt-4 max-w-3xl leading-7 text-black/65">{description}</p>
     <p className="mt-3 text-sm text-black/60">{total ? `${(page - 1) * CATALOG_PAGE_SIZE + 1}–${Math.min(page * CATALOG_PAGE_SIZE, total)} of ` : ""}{total} product{total === 1 ? "" : "s"}{q ? ` matching “${q}”` : ""}</p>
-    <form action={path} method="get" role="search" className="my-8 flex flex-wrap gap-3">
-      <label className="flex w-full min-w-0 items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2 sm:w-auto sm:flex-1"><Search size={17} /><span className="sr-only">Search products</span><input name="q" defaultValue={q} maxLength={100} placeholder="Search products" className="min-w-0 w-full bg-transparent text-sm outline-none" /></label>
+    <form action={path} method="get" className="my-8 flex flex-wrap gap-3">
       <label className="sr-only" htmlFor="collection-sort">Sort products</label><select id="collection-sort" name="sort" defaultValue={sort} className="flex-1 rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-bold sm:flex-none"><option value="latest">Latest</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select>
       <button className="rounded-full bg-[#06472f] px-6 py-2 text-sm font-bold text-white">Apply</button>
       {(q || sort !== "latest") && <Link href={path} className="px-3 py-2 text-sm underline">Clear filters</Link>}
