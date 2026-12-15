@@ -12,7 +12,8 @@ type Result = { message: string; success: boolean };
 export async function submitReview(_previous: Result, data: FormData): Promise<Result> {
   const limit = await consumeRateLimit({ scope: "product-review", identifier: clientAddress(await headers()), limit: 10, windowSeconds: 60 * 60 });
   if (!limit.allowed) return { success: false, message: "Too many review submissions. Please try again later." };
-  const result = await createProductReview(data);
+  const session = await getServerSession(authOptions);
+  const result = await createProductReview(data, session?.user?.id);
   if (result.success) {
     revalidatePath(`/products/${data.get("productId")}`);
     revalidatePath("/admin/reviews");
