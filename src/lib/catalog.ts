@@ -8,7 +8,8 @@ import { getDiscountedPrice } from "@/lib/product-pricing";
 const cardSelect = {
   id: true, name: true, description: true, price: true, image: true, tags: true,
   discountPercent: true,
-  featured: true, category: true, hasVariants: true, inventory: true, createdAt: true,
+  featured: true, categoryId: true, hasVariants: true, inventory: true, createdAt: true,
+  category: { select: { slug: true, name: true } },
   variants: { where: { active: true }, select: { price: true, inventory: true } },
 } satisfies Prisma.ProductSelect;
 
@@ -18,7 +19,7 @@ function catalogWhere(category: string | undefined, q: string): Prisma.ProductWh
   const escapedQuery = q.replace(/[\\%_]/g, "\\$&");
   return {
     archived: false,
-    ...(category ? { category } : {}),
+    ...(category ? { category: { active: true, OR: [{ slug: category }, { parent: { slug: category } }] } } : {}),
     ...(q ? {
       OR: [
         { name: { contains: escapedQuery, mode: "insensitive" } },
@@ -47,7 +48,7 @@ async function serializeCards(products: CardProduct[]): Promise<StorefrontProduc
       id: p.id, name: p.name, description: p.description, price: salePrices[cheapestIndex],
       originalPrice: p.discountPercent ? originalPrices[cheapestIndex] : undefined,
       discountPercent: p.discountPercent,
-      image: p.image, tags: p.tags, featured: p.featured, category: p.category,
+      image: p.image, tags: p.tags, featured: p.featured, category: p.category.slug,
       hasVariants: p.hasVariants,
       inventory: p.hasVariants ? p.variants.reduce((sum, v) => sum + v.inventory, 0) : p.inventory,
       rating: summary?._avg.rating ?? 0, reviewCount: summary?._count.rating ?? 0,
@@ -96,12 +97,14 @@ export const getCatalog = cache(async (category: string | undefined, page: numbe
       const pattern = `%${escapedQuery}%`;
       const ranked = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
         SELECT p.id FROM "Product" p
+        JOIN "Category" c ON c.id = p."categoryId"
+        LEFT JOIN "Category" parent_c ON parent_c.id = c."parentId"
         LEFT JOIN LATERAL (
           SELECT MIN(COALESCE(v.price, p.price)::numeric) AS price
           FROM "ProductVariant" v WHERE v."productId" = p.id AND v.active = true
         ) variant_price ON p."hasVariants" = true
         WHERE p.archived = false
-          ${category ? Prisma.sql`AND p.category = ${category}` : Prisma.empty}
+          ${category ? Prisma.sql`AND (c.slug = ${category} OR parent_c.slug = ${category})` : Prisma.empty}
           ${q ? Prisma.sql`AND (p.name ILIKE ${pattern} OR p.description ILIKE ${pattern} OR ${q} = ANY(p.tags))` : Prisma.empty}
         ORDER BY (CASE WHEN p."hasVariants" THEN COALESCE(variant_price.price, p.price::numeric) ELSE p.price::numeric END) * (100 - COALESCE(p."discountPercent", 0)) / 100 ${direction}, p.id ASC
         LIMIT ${CATALOG_PAGE_SIZE} OFFSET ${(page - 1) * CATALOG_PAGE_SIZE}
@@ -120,7 +123,7 @@ export const getCatalog = cache(async (category: string | undefined, page: numbe
 
 export const getProduct = cache(async (id: string) => prisma.product.findUnique({
   where: { id, archived: false },
-  include: { colors: { where: { active: true }, orderBy: { position: "asc" } }, variants: { where: { active: true }, orderBy: { position: "asc" } } },
+  include: { category: { select: { slug: true, name: true } }, colors: { where: { active: true }, orderBy: { position: "asc" } }, variants: { where: { active: true }, orderBy: { position: "asc" } } },
 }));
 
 export const getProductRating = cache(async (productId: string) => {
@@ -128,7 +131,7 @@ export const getProductRating = cache(async (productId: string) => {
   return { rating: result._avg.rating ?? 0, reviewCount: result._count.rating };
 });
 
-export const getRelatedProducts = cache(async (productId: string, category: string) => serializeCards(await prisma.product.findMany({
-  where: { category, archived: false, NOT: { id: productId } }, select: cardSelect,
+export const getRelatedProducts = cache(async (productId: string, categorySlug: string) => serializeCards(await prisma.product.findMany({
+  where: { category: { slug: categorySlug }, archived: false, NOT: { id: productId } }, select: cardSelect,
   take: 4, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
 })));
