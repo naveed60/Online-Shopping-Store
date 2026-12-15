@@ -5,7 +5,6 @@ import { z } from "zod";
 
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { PRODUCT_CATEGORY_VALUES } from "@/lib/product-categories";
 
 import { variantConfigurationSchema } from "@/lib/product-variants";
 import { saveProductVariants } from "@/lib/save-product-variants";
@@ -22,7 +21,7 @@ const productUpdateSchema = z
     image: z.string().min(1).optional(),
     price: z.coerce.number().positive().optional(),
     discountPercent: z.coerce.number().int().min(0).max(99).nullable().optional(),
-    category: z.enum(PRODUCT_CATEGORY_VALUES).optional(),
+    categorySlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
     tags: z.array(z.string()).optional(),
     inventory: z.coerce.number().int().min(0).optional(),
     featured: z.boolean().optional(),
@@ -78,10 +77,6 @@ export async function PATCH(
       updateData.discountPercent = productData.discountPercent;
     }
 
-    if (typeof productData.category === "string") {
-      updateData.category = productData.category;
-    }
-
     if (typeof productData.tags !== "undefined") {
       updateData.tags = productData.tags;
     }
@@ -103,6 +98,11 @@ export async function PATCH(
     const updated = await prisma.$transaction(async (tx) => {
       const existing = await tx.product.findUnique({ where: { id: productId, archived: false } });
       if (!existing) return { count: 0 };
+      if (productData.categorySlug) {
+        const category = await tx.category.findFirst({ where: { slug: productData.categorySlug, active: true }, select: { id: true } });
+        if (!category) throw new Error("CATEGORY_NOT_FOUND");
+        updateData.categoryId = category.id;
+      }
       if (!configuration && existing.hasVariants) delete updateData.inventory;
       const result = await tx.product.updateMany({ where: { id: productId, archived: false }, data: { ...updateData, ...(configuration ? { hasVariants: configuration.hasVariants } : {}) } });
       if (configuration) await saveProductVariants(tx, productId, configuration);
@@ -114,6 +114,7 @@ export async function PATCH(
   } catch (error) {
     console.error(error);
 
+    if (error instanceof Error && error.message === "CATEGORY_NOT_FOUND") return NextResponse.json({ message: "Select a valid active category." }, { status: 400 });
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json({ message: "A SKU or combination already exists. Use unique SKUs." }, { status: 409 });
     }
