@@ -45,3 +45,39 @@ test("duplicate email and product submissions return a useful error", async (t) 
   assert.equal(result.success, false);
   assert.match(result.message, /already been submitted/);
 });
+
+test("logged-in reviews use account details without asking for guest contact fields", async (t) => {
+  let saved: Prisma.ProductReviewUncheckedCreateInput | undefined;
+  replace(t, prisma.user, "findUnique", async (args: Prisma.UserFindUniqueArgs) => {
+    assert.deepEqual(args.where, { id: "account-1" });
+    return { name: "Account Customer", email: "ACCOUNT@example.com" };
+  });
+  replace(t, prisma.product, "findFirst", async () => ({ id: "shirt" }));
+  replace(t, prisma.productReview, "create", async ({ data }: { data: Prisma.ProductReviewUncheckedCreateInput }) => { saved = data; return { id: "review-1" }; });
+  const data = review();
+  data.delete("name");
+  data.delete("email");
+  assert.equal((await createProductReview(data, "account-1")).success, true);
+  assert.equal(saved?.userId, "account-1");
+  assert.equal(saved?.reviewerName, "Account Customer");
+  assert.equal(saved?.reviewerEmail, "account@example.com");
+  assert.equal(saved?.visible, false);
+});
+
+test("posted identity fields cannot override the authenticated account", async (t) => {
+  let saved: Prisma.ProductReviewUncheckedCreateInput | undefined;
+  replace(t, prisma.user, "findUnique", async () => ({ name: null, email: "account@example.com" }));
+  replace(t, prisma.product, "findFirst", async () => ({ id: "shirt" }));
+  replace(t, prisma.productReview, "create", async ({ data }: { data: Prisma.ProductReviewUncheckedCreateInput }) => { saved = data; return { id: "review-1" }; });
+  const data = review({ name: "Someone Else", email: "someone@example.com", userId: "someone-else" });
+  assert.equal((await createProductReview(data, "account-1")).success, true);
+  assert.equal(saved?.userId, "account-1");
+  assert.equal(saved?.reviewerName, "Customer");
+  assert.equal(saved?.reviewerEmail, "account@example.com");
+});
+
+test("a missing account cannot submit a review using posted guest details", async (t) => {
+  replace(t, prisma.user, "findUnique", async () => null);
+  replace(t, prisma.productReview, "create", async () => { assert.fail("A missing account must not create a review"); });
+  assert.equal((await createProductReview(review(), "deleted-account")).success, false);
+});
