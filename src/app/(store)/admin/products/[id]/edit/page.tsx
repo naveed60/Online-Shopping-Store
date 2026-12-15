@@ -14,7 +14,7 @@ export default async function AdminEditProductPage({
 
   const product = await prisma.product.findUnique({
     where: { id, archived: false },
-    include: { colors: { where: { active: true }, orderBy: { position: "asc" } }, variants: { orderBy: { position: "asc" } } },
+    include: { category: { select: { slug: true } }, colors: { where: { active: true }, orderBy: { position: "asc" } }, variants: { orderBy: { position: "asc" } } },
   });
 
   if (!product) {
@@ -44,7 +44,7 @@ export default async function AdminEditProductPage({
           price: product.price.toNumber(),
           discountPercent: product.discountPercent,
           image: product.image,
-          category: product.category ?? "",
+          category: product.category.slug,
           tags: product.tags,
           inventory: product.inventory,
           rating: product.rating,
